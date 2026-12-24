@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+
+<html lang="pt-BR">
+
+<head>
+
+<meta charset="UTF-8">
+
+<meta name="viewport" content="width=device-width, initial-scale=1">
+
+<title>LIVE RANKING</title>
+
+<style>
+
+*{box-sizing:border-box}
+
+body{
+
+ margin:0;
+
+ padding:12px;
+
+ background:#10101c;
+
+ color:white;
+
+ font-family:Arial,sans-serif;
+
+}
+
+header{text-align:center;padding:15px}
+
+h1{
+
+ color:#ffcf40;
+
+ font-size:30px;
+
+}
+
+.grid{
+
+ display:grid;
+
+ grid-template-column
+ <div class="bags">
+
+ 🎁 SACOLAS DISPONÍVEIS
+
+ <strong id="bagCount">0</strong>
+
+</div>
+
+<div class="grid">
+
+<div class="panel">
+
+<h2>❤️ CURTIDAS</h2>
+
+<div id="likesList"></div>
+
+</div>
+
+<div class="panel">
+
+<h2>🪙 MOEDAS</h2>
+
+<div id="coinsList"></div>
+
+</div>
+
+</div>
+
+<div class="panel" style="margin-top:12px">
+
+<h2>🏆 PÓDIO SEMANAL</h2>
+
+<div id="podium"></div>
+
+</div>
+
+<button onclick="toggleAdmin()">
+
+⚙️ PAINEL ADMINISTRATIVO
+
+</button>
+
+<div class="admin hidden" id
+  <script>
+
+let participants = JSON.parse(
+
+ localStorage.getItem("liveParticipants") || "[]"
+
+);
+
+let bags = Number(
+
+ localStorage.getItem("liveBags") || 0
+
+);
+
+function save(){
+
+ localStorage.setItem(
+
+  "liveParticipants",
+
+  JSON.stringify(participants)
+
+ );
+
+ localStorage.setItem("liveBags",bags);
+
+}
+
+function toggleAdmin(){
+
+ document.getElementById("admin")
+
+ .classList.toggle("hidden");
+
+}
+
+function addParticipant(){
+
+ let name=document.getElementById("newName").value.trim();
+
+ let photo=document.getElementById("newPhoto").value.trim();
+
+ if(!name){
+
+  alert("Digite o n
