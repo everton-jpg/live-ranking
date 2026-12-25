@@ -206,75 +206,182 @@ ADICIONAR PARTICIPANTE
 
 </div>
 
+
 <script>
-
 let participantes = [];
+let db = window.db;
+let auth = window.auth;
+let usuarioLogado = null;
+let pararEscuta = null;
 
-function adicionarParticipante() {
+// PAINEL DE LOGIN
+const loginBox = document.createElement("div");
+loginBox.id = "loginFirebase";
+loginBox.style.cssText =
+  "background:#1c1c2e;padding:18px;border:1px solid #ffcf40;border-radius:12px;margin:12px 0;color:white;";
 
-  let nome = document.getElementById("nome").value.trim();
-  let foto = document.getElementById("foto").value.trim();
+loginBox.innerHTML = `
+  <h2 style="color:#ffcf40">🔐 ACESSO ADMINISTRATIVO</h2>
+  <input id="emailFirebase" type="email"
+    placeholder="Seu e-mail"
+    style="width:100%;padding:14px;margin:6px 0;border-radius:8px">
+  <input id="senhaFirebase" type="password"
+    placeholder="Sua senha"
+    style="width:100%;padding:14px;margin:6px 0;border-radius:8px">
+  <button id="btnLogin" onclick="entrarFirebase()"
+    style="width:100%;padding:14px;background:#ffcf40;border:0;border-radius:8px;font-weight:bold">
+    ENTRAR
+  </button>
+  <p id="mensagemFirebase"></p>
+`;
 
-  if (!nome) {
-    alert("Digite o nome do participante");
+document.body.insertBefore(loginBox, document.body.firstChild);
+
+function mensagem(texto) {
+  document.getElementById("mensagemFirebase").textContent = texto;
+}
+
+async function entrarFirebase() {
+  const email = document.getElementById("emailFirebase").value.trim();
+  const senha = document.getElementById("senhaFirebase").value;
+
+  if (!email || !senha) {
+    mensagem("Digite seu e-mail e sua senha.");
     return;
   }
 
-  participantes.push({
-    id: Date.now(),
-    nome: nome,
-    foto: foto,
-    curtidas: 0,
-    moedas: 0
-  });
+  try {
+    document.getElementById("btnLogin").disabled = true;
 
-  document.getElementById("nome").value = "";
-  document.getElementById("foto").value = "";
+    await auth.signInWithEmailAndPassword(email, senha);
 
-  atualizar();
+    document.getElementById("senhaFirebase").value = "";
+    mensagem("Login realizado!");
+  } catch (erro) {
+    mensagem("Erro no login: " + erro.message);
+  } finally {
+    document.getElementById("btnLogin").disabled = false;
+  }
 }
 
-function adicionarCurtidas(id) {
+// ESCAPAR TEXTO
+function seguro(valor) {
+  return String(valor ?? "").replace(/[&<>"']/g, letra => ({
+    "&": "&amp;",
+    "<": "&lt;",
+    ">": "&gt;",
+    '"': "&quot;",
+    "'": "&#39;"
+  })[letra]);
+}
 
-  let quantidade = Number(
+// CARREGAR PARTICIPANTES DO FIRESTORE
+function carregarParticipantes() {
+  if (pararEscuta) pararEscuta();
+
+  pararEscuta = db.collection("participantes")
+    .onSnapshot(snapshot => {
+      participantes = snapshot.docs
+        .map(doc => ({
+          ...doc.data(),
+          id: doc.id,
+          _docId: doc.id
+        }))
+        .filter(p => p.nome)
+        .map(p => ({
+          ...p,
+          curtidas: Number(p.curtidas) || 0,
+          moedas: Number(p.moedas) || 0,
+          sacolas: Number(p.sacolas) || 0
+        }));
+
+      atualizar();
+
+    }, erro => {
+      alert("Erro ao carregar Firestore: " + erro.message);
+    });
+}
+
+// ADICIONAR PARTICIPANTE
+async function adicionarParticipante() {
+  if (!usuarioLogado) {
+    alert("Faça login primeiro.");
+    return;
+  }
+
+  const nome = document.getElementById("nome").value.trim();
+  const foto = document.getElementById("foto").value.trim();
+
+  if (!nome) {
+    alert("Digite o nome do participante.");
+    return;
+  }
+
+  const id = String(Date.now());
+
+  try {
+    await db.collection("participantes").doc(id).set({
+      nome: nome,
+      foto: foto,
+      curtidas: 0,
+      moedas: 0,
+      sacolas: 0,
+      criadoEm: firebase.firestore.FieldValue.serverTimestamp()
+    });
+
+    document.getElementById("nome").value = "";
+    document.getElementById("foto").value = "";
+
+  } catch (erro) {
+    alert("Não foi possível salvar: " + erro.message);
+  }
+}
+
+// ADICIONAR CURTIDAS
+async function adicionarCurtidas(id) {
+  const quantidade = Number(
     document.getElementById("quantidadeCurtidas").value
   );
 
-  if (quantidade <= 0) return;
+  if (!usuarioLogado || quantidade <= 0) return;
 
-  let p = participantes.find(x => x.id === id);
-
-  if (p) {
-    p.curtidas += quantidade;
+  try {
+    await db.collection("participantes")
+      .doc(String(id))
+      .update({
+        curtidas: firebase.firestore.FieldValue.increment(quantidade)
+      });
+  } catch (erro) {
+    alert("Erro ao salvar curtidas: " + erro.message);
   }
-
-  atualizar();
 }
 
-function adicionarMoedas(id) {
-
-  let quantidade = Number(
+// ADICIONAR MOEDAS
+async function adicionarMoedas(id) {
+  const quantidade = Number(
     document.getElementById("quantidadeMoedas").value
   );
 
-  if (quantidade <= 0) return;
+  if (!usuarioLogado || quantidade <= 0) return;
 
-  let p = participantes.find(x => x.id === id);
-
-  if (p) {
-    p.moedas += quantidade;
+  try {
+    await db.collection("participantes")
+      .doc(String(id))
+      .update({
+        moedas: firebase.firestore.FieldValue.increment(quantidade)
+      });
+  } catch (erro) {
+    alert("Erro ao salvar moedas: " + erro.message);
   }
-
-  atualizar();
 }
 
+// ATUALIZAR RANKINGS
 function atualizar() {
-
-  let totalCurtidas = participantes.reduce(
+  const totalCurtidas = participantes.reduce(
     (s, p) => s + p.curtidas, 0
   );
 
-  let totalMoedas = participantes.reduce(
+  const totalMoedas = participantes.reduce(
     (s, p) => s + p.moedas, 0
   );
 
@@ -284,11 +391,11 @@ function atualizar() {
   document.getElementById("totalMoedas").textContent =
     totalMoedas.toLocaleString("pt-BR");
 
-  let rankingC = [...participantes].sort(
+  const rankingC = [...participantes].sort(
     (a, b) => b.curtidas - a.curtidas
   );
 
-  let rankingM = [...participantes].sort(
+  const rankingM = [...participantes].sort(
     (a, b) => b.moedas - a.moedas
   );
 
@@ -297,9 +404,9 @@ function atualizar() {
       <div class="participante">
         <span>
           <span class="posicao">${i + 1}º</span>
-          ${p.nome}
+          ${seguro(p.nome)}
         </span>
-        <strong>${p.curtidas.toLocaleString("pt-BR")} ❤️</strong>
+        <strong>${p.curtidas} ❤️</strong>
       </div>
     `).join("");
 
@@ -308,16 +415,19 @@ function atualizar() {
       <div class="participante">
         <span>
           <span class="posicao">${i + 1}º</span>
-          ${p.nome}
+          ${seguro(p.nome)}
         </span>
-        <strong>${p.moedas.toLocaleString("pt-BR")} 🪙</strong>
+        <strong>${p.moedas} 🪙</strong>
       </div>
     `).join("");
 
   document.getElementById("podio").innerHTML =
     rankingM.slice(0, 3).map((p, i) => `
       <div class="participante">
-        <span>${["🥇","🥈","🥉"][i]} ${p.nome}</span>
+        <span>
+          ${["🥇", "🥈", "🥉"][i]}
+          ${seguro(p.nome)}
+        </span>
         <strong>${p.moedas} moedas</strong>
       </div>
     `).join("");
@@ -325,31 +435,63 @@ function atualizar() {
   document.getElementById("controles").innerHTML =
     participantes.map(p => `
       <div class="participante">
-        <strong>${p.nome}</strong>
+        <strong>${seguro(p.nome)}</strong>
         <div>
-          <button onclick="adicionarCurtidas(${p.id})">❤️ +</button>
-          <button onclick="adicionarMoedas(${p.id})">🪙 +</button>
+          <button onclick="adicionarCurtidas('${p.id}')">
+            ❤️ + Curtidas
+          </button>
+          <button onclick="adicionarMoedas('${p.id}')">
+            🪙 + Moedas
+          </button>
         </div>
       </div>
     `).join("");
-
 }
 
-function reiniciar() {
+// REINICIAR PONTOS
+async function reiniciar() {
+  if (!usuarioLogado) return;
 
   if (!confirm("Deseja zerar os pontos desta LIVE?")) return;
 
-  participantes.forEach(p => {
-    p.curtidas = 0;
-    p.moedas = 0;
-  });
+  try {
+    const lote = db.batch();
 
-  atualizar();
+    participantes.forEach(p => {
+      lote.update(
+        db.collection("participantes").doc(p._docId),
+        {
+          curtidas: 0,
+          moedas: 0
+        }
+      );
+    });
+
+    await lote.commit();
+
+    alert("Pontuação reiniciada!");
+
+  } catch (erro) {
+    alert("Erro ao reiniciar: " + erro.message);
+  }
 }
 
-atualizar();
+// VERIFICAR AUTENTICAÇÃO
+auth.onAuthStateChanged(usuario => {
+  usuarioLogado = usuario;
 
+  if (usuario) {
+    loginBox.style.display = "none";
+    carregarParticipantes();
+  } else {
+    participantes = [];
+    atualizar();
+    loginBox.style.display = "block";
+    if (pararEscuta) pararEscuta();
+  }
+});
 </script>
+
 
 </body>
 </html>
