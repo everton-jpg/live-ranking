@@ -103,9 +103,14 @@ input {
   display: none;
 
 
-.sacola {
+  .sacola {
   text-align: center;
   font-size: 35px;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  margin: 15px auto;
+  filter: drop-shadow(0 0 8px #ffbd32);
 }
 </style>
   
@@ -142,7 +147,30 @@ window.db = firebase.firestore();
 
 <div class="painel">
 <h2>🎒 SACOLAS</h2>
-<div class="sacola">🎁</div>
+<div class="sacola">
+  <svg width="76" height="65" viewBox="0 0 100 85"
+       xmlns="http://www.w3.org/2000/svg">
+    <defs>
+      <linearGradient id="redChest" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stop-color="#ff5555"/>
+        <stop offset="100%" stop-color="#a90018"/>
+      </linearGradient>
+      <linearGradient id="goldChest" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0%" stop-color="#fff2a0"/>
+        <stop offset="100%" stop-color="#d58b00"/>
+      </linearGradient>
+    </defs>
+    <path d="M13 34 Q10 8 50 8 Q90 8 87 34Z"
+          fill="url(#redChest)" stroke="#e6aa28" stroke-width="4"/>
+    <rect x="9" y="32" width="82" height="46" rx="9"
+          fill="url(#redChest)" stroke="#e6aa28" stroke-width="4"/>
+    <path d="M24 33V76 M76 33V76"
+          stroke="url(#goldChest)" stroke-width="8"/>
+    <rect x="42" y="42" width="16" height="23" rx="4"
+          fill="url(#goldChest)" stroke="#9a6200" stroke-width="2"/>
+    <circle cx="50" cy="52" r="3" fill="#8b4b00"/>
+  </svg>
+</div>
 <p style="text-align:center">
 Sacolas disponíveis para participantes com HeartMe ativo.
 </p>
