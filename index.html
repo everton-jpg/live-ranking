@@ -402,7 +402,45 @@ async function adicionarMoedas(id) {
     alert("Erro ao salvar moedas: " + erro.message);
   }
 }
+// DISTRIBUIR MOEDA DA SACOLA
+async function distribuirMoedaSacola(id) {
+  if (!usuarioLogado) return;
 
+  const sacolaRef = db.collection("configuracoes").doc("sacola");
+  const participanteRef = db.collection("participantes").doc(String(id));
+
+  try {
+    await db.runTransaction(async (transacao) => {
+      const sacola = await transacao.get(sacolaRef);
+      const participante = await transacao.get(participanteRef);
+
+      if (!participante.exists) {
+        throw new Error("Participante não encontrado.");
+      }
+
+      const saldo = sacola.exists
+        ? Number(sacola.data().saldo ?? 10)
+        : 10;
+
+      if (saldo <= 0) {
+        throw new Error("A sacola está vazia!");
+      }
+
+      transacao.set(sacolaRef, {
+        saldo: saldo - 1
+      }, { merge: true });
+
+      transacao.update(participanteRef, {
+        moedas: firebase.firestore.FieldValue.increment(1)
+      });
+    });
+
+    alert("🪙 Uma moeda foi entregue!");
+
+  } catch (erro) {
+    alert("Erro: " + erro.message);
+  }
+}
 // ATUALIZAR RANKINGS
 function atualizar() {
   const totalCurtidas = participantes.reduce(
